@@ -14,7 +14,6 @@ AKS_CLUSTER="aks-demo123-${PREFIX}"           # AKS cluster name
 API_IMAGE_NAME="aks-api"                      # Image repo name (fixed)
 AKS_VM_SIZE="Standard_D2s_v7"                 # Node size
 
-SUBSCRIPTION_ID="78a15e40-dc01-4bdb-8cc6-7abf97430f10"
 API_SOURCE_DIR="../aks_ai_app/api"             # API source folder
 DEPLOYMENT_FILE="../aks_ai_app/k8s/deployment.yaml"
 SERVICE_FILE="../aks_ai_app/k8s/service.yaml"
@@ -127,6 +126,8 @@ KUBELET_ID=$(az aks show \
   --name "$AKS_CLUSTER" \
   --resource-group "$RESOURCE_GROUP" \
   --query "identityProfile.kubeletidentity.objectId" -o tsv)
+
+SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 
 az role assignment create \
   --assignee-object-id "$KUBELET_ID" \

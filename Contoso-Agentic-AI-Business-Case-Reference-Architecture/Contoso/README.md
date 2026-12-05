@@ -1,9 +1,7 @@
-# Agentic AI Solution Architecture: Contoso Case Study
-
 A hands-on exercise in designing an enterprise agentic AI solution for **Contoso Global Manufacturing**. You will decide what to **buy, extend or build**, where **single or multiple agents** make sense, and where **no agent** is needed.
 
 Related training: [Architect AI solutions for business productivity (Microsoft Learn)](https://learn.microsoft.com/en-us/training/paths/architect-agentic-ai-business-solutions/)
-
+> [!CAUTION]
 > **Note:** Contoso is fictional. Figures, scores, budgets and thresholds are for training only. Product features, licensing and availability change, so verify them in official documentation. Nothing here is legal advice.
 
 ---
@@ -11,6 +9,22 @@ Related training: [Architect AI solutions for business productivity (Microsoft L
 ## Who this is for
 
 Solution architects, consultants and technical leads at an advanced level. Basic familiarity with Microsoft 365 Copilot, Copilot Studio, Dynamics 365, Power Platform and Microsoft Foundry will help.
+
+## How to use these materials well
+
+- **There is no single correct answer.** Clear reasoning matters more than matching the reference.
+- **More agents do not earn more points.**
+- **Question the scores.** The workbook ratings are starting estimates.
+- **Check product status.** Do not depend on a preview feature without a fallback.
+- **Use only fictional or approved data** if you build a prototype.
+
+## For instructors
+
+Because this repository is public, learners can open any file in it at any time. To prevent early access to the answers, share only this [business case](https://github.com/jeandjoseph/mct_demo/blob/main/Agentic-AI-Business-Case/Contoso-Agentic-AI-Business-Case.md), and keep the solution files in this separate private location until learners have presented their proposed solutions.
+
+## Feedback
+
+Found an outdated detail or have an alternative design? Open an issue or a pull request.
 
 ## What you will practice
 
@@ -125,19 +139,3 @@ Update your design and present it to a mock executive board. Be ready to answer:
 - How will you prove value, and when would you stop?
 
 ---
-
-## How to use these materials well
-
-- **There is no single correct answer.** Clear reasoning matters more than matching the reference.
-- **More agents do not earn more points.**
-- **Question the scores.** The workbook ratings are starting estimates.
-- **Check product status.** Do not depend on a preview feature without a fallback.
-- **Use only fictional or approved data** if you build a prototype.
-
-## For instructors
-
-If learners can browse this repository, they can open the answer files at any time. To prevent that, publish only the business case first, and keep the other files in a private location until designs are submitted. Removing a file later does not remove it from Git history.
-
-## Feedback
-
-Found an outdated detail or have an alternative design? Open an issue or a pull request.

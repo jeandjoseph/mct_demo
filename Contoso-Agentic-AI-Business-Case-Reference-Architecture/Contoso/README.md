@@ -53,16 +53,26 @@ Found an outdated detail or have an alternative design? Open an issue or a pull 
 ## Recommended learning path
 
 ```mermaid
+%%{init: {"themeVariables": {"fontFamily": "arial"}}}%%
 flowchart TD
-    A["&nbsp;&nbsp;1. Read the<br/>business case&nbsp;&nbsp;"]
-    B["&nbsp;&nbsp;2. Draft your own<br/>priorities and<br/>architecture&nbsp;&nbsp;"]
-    C["&nbsp;&nbsp;3. Compare priorities<br/>using the<br/>workbook&nbsp;&nbsp;"]
-    D["&nbsp;&nbsp;4. Compare your<br/>design with the<br/>reference<br/>architecture&nbsp;&nbsp;"]
-    E["&nbsp;&nbsp;5. Stress-test<br/>data safety&nbsp;&nbsp;"]
-    F["&nbsp;&nbsp;6. Revise and<br/>present&nbsp;&nbsp;"]
+    A["Step 1<br/>Read the<br/>case"]
+    B["Step 2<br/>Draft your<br/>design"]
+    C["Step 3<br/>Review the<br/>workbook"]
+    D["Step 4<br/>Compare<br/>solutions"]
+    E["Step 5<br/>Test data<br/>safety"]
+    F["Step 6<br/>Revise and<br/>present"]
 
     A --> B --> C --> D --> E --> F
 ```
+
+| Step | What to do |
+|---|---|
+| 1 | Read the business case |
+| 2 | Draft your own priorities and architecture |
+| 3 | Compare your priorities using the workbook |
+| 4 | Compare your design with the reference architecture |
+| 5 | Stress-test data safety |
+| 6 | Revise and present |
 
 Suggested times below are a guide. Adjust them to your class.
 

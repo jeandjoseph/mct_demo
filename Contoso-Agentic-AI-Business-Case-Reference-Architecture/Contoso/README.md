@@ -65,6 +65,20 @@ flowchart TD
     A --> B --> C --> D --> E --> F
 ```
 
+## Recommended learning path
+
+```mermaid
+flowchart TD
+    A["&nbsp;&nbsp;1. Read the<br/>business case&nbsp;&nbsp;"]
+    B["&nbsp;&nbsp;2. Draft your own<br/>priorities and<br/>architecture&nbsp;&nbsp;"]
+    C["&nbsp;&nbsp;3. Compare priorities<br/>using the<br/>workbook&nbsp;&nbsp;"]
+    D["&nbsp;&nbsp;4. Compare your<br/>design with the<br/>reference<br/>architecture&nbsp;&nbsp;"]
+    E["&nbsp;&nbsp;5. Stress-test<br/>data safety&nbsp;&nbsp;"]
+    F["&nbsp;&nbsp;6. Revise and<br/>present&nbsp;&nbsp;"]
+
+    A --> B --> C --> D --> E --> F
+```
+
 | Step | What to do |
 |---|---|
 | 1 | Read the business case |

@@ -54,11 +54,14 @@ Found an outdated detail or have an alternative design? Open an issue or a pull 
 
 ```mermaid
 flowchart TD
-    A["1. Read the business case"] --> B["2. Draft your own priorities<br/>and architecture"]
-    B --> C["3. Compare priorities<br/>using the workbook"]
-    C --> D["4. Compare your design with<br/>the reference architecture"]
-    D --> E["5. Stress-test data safety"]
-    E --> F["6. Revise and present"]
+    A["&nbsp;&nbsp;1. Read the<br/>business case&nbsp;&nbsp;"]
+    B["&nbsp;&nbsp;2. Draft your own<br/>priorities and<br/>architecture&nbsp;&nbsp;"]
+    C["&nbsp;&nbsp;3. Compare priorities<br/>using the<br/>workbook&nbsp;&nbsp;"]
+    D["&nbsp;&nbsp;4. Compare your<br/>design with the<br/>reference<br/>architecture&nbsp;&nbsp;"]
+    E["&nbsp;&nbsp;5. Stress-test<br/>data safety&nbsp;&nbsp;"]
+    F["&nbsp;&nbsp;6. Revise and<br/>present&nbsp;&nbsp;"]
+
+    A --> B --> C --> D --> E --> F
 ```
 
 Suggested times below are a guide. Adjust them to your class.

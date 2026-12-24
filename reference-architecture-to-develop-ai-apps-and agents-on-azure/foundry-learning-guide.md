@@ -20,6 +20,29 @@ An **agent** is a model, plus instructions, plus tools, that can reason over a r
 | Foundry Control Plane | The rulebook | Governs agents, tools and knowledge |
 | Foundry Local | The offline option | Runs models on a device |
 
+## Why an AI agent?
+
+| You need | Use | Example |
+|---|---|---|
+| Fixed rules that never change | Ordinary code or a workflow | Calculate leave balance |
+| One answer to one prompt | A model call | Summarize a policy |
+| To decide the steps, use tools and act | An agent | Check the policy, look up the balance, file the request |
+
+Start with the simplest one that does the job.
+
+## Anatomy of an AI agent
+
+```mermaid
+flowchart LR
+    U["User request"] --> M["Model<br/>(the brain)"]
+    I["Instructions<br/>(the job description)"] --> M
+    K["Knowledge<br/>(Foundry IQ)"] <--> M
+    T["Tools<br/>(the hands)"] <--> M
+    Mem["Memory<br/>(what it remembers)"] <--> M
+    M --> R["Answer or action"]
+    G["Guardrails and identity<br/>(the limits)"] -.- M
+```
+
 ## The journey
 
 ```mermaid
@@ -31,6 +54,7 @@ flowchart LR
     E --> F["6. Test and evaluate"]
     F --> G["7. Deploy and share"]
     G --> H["8. Monitor and govern"]
+    H --> I["9. Roll out"]
     H -. "improve" .-> D
 ```
 
@@ -125,7 +149,25 @@ Are your models and features available in your region, and within budget? Check 
 - Team members get the **Foundry User** role.
 - Portal: [ai.azure.com](https://ai.azure.com).
 
-**Example:** create an `hr-helpdesk` project and give the HR tech team access.
+**Two types of project**
+
+| | Foundry project | Hub-based project |
+|---|---|---|
+| Built on | A Foundry resource | A hub |
+| Portal | Foundry (new) | Foundry (classic) |
+| Status | Where new investment goes | Older type, still accessible |
+| Choose it when | Building agents or working with models (the usual choice) | You need a feature that Foundry projects don't have |
+
+```mermaid
+flowchart TD
+    A{"Need managed compute models,<br/>custom ML training or prompt flow?"}
+    A -- No --> B["Foundry project"]
+    A -- Yes --> C["Hub-based project<br/>(classic portal)"]
+```
+
+**Is a hub about compliance?** Not specifically. A hub passes its security settings, such as network access, customer-managed keys and policy, down to its projects. But the reason to pick a hub-based project is a missing feature. Projects on a Foundry resource also share network security and can use Azure Policy. Check your own compliance requirements against the live docs.
+
+**Example:** create an `hr-helpdesk` Foundry project and give the HR tech team access.
 
 **Choose how you work:**
 
@@ -157,6 +199,54 @@ Are your models and features available in your region, and within budget? Check 
 - Models get retired, so plan for upgrades.
 - To reuse a model hosted elsewhere, use a **connection**. Connected models don't support Foundry IQ, agent memory, Guardrails and some other features.
 
+### LLM, SLM or decision model?
+
+| Type | What it does | Use it when |
+|---|---|---|
+| LLM (large language model) | Generates text, reasons, explains | The task is open-ended or complex |
+| SLM (small language model) | Same kind of work, smaller and usually cheaper and faster | The task is narrow, or must run on a device |
+| Decision model ("System One") | Picks from options you define, with a confidence score. No prose | You make the same kind of choice many times |
+
+```mermaid
+flowchart TD
+    A{"Are the possible answers<br/>a fixed list?"} -- Yes --> B["Decision model"]
+    A -- No --> C{"Narrow, simple task or<br/>on-device?"}
+    C -- Yes --> D["SLM"]
+    C -- No --> E["LLM"]
+```
+
+**Decision models: Jev and Microsoft-Decision**
+
+- **Jev** is from TypeSafe AI, which calls it a "System One" model, after fast, intuitive thinking. It returns a **choice**, a **score** or a yes/no probability, through TypeSafe's hosted API.
+- **Microsoft-Decision-1.1** is Microsoft's decision model, generally available in Foundry. It offers **Choice** (pick one option) and **Noul** (probability of "yes").
+- Good for routing, classification, prioritizing, verifying and picking the next tool.
+- Keep the LLM for writing and explaining. Keep arithmetic and exact rules in code.
+- Test on your own data and set your own confidence thresholds.
+
+**Example:** a decision model routes each HR question to "leave", "payroll" or "send to a person". The LLM writes the answer.
+
+### Language and Speech, or an LLM?
+
+| Need | Consider |
+|---|---|
+| Repeatable text tasks, such as finding personal data or detecting language | Azure Language |
+| Speech to text, text to speech, speech translation | Azure Speech |
+| A real-time spoken conversation with an agent | Voice Live, or a voice-based prompt agent |
+| Open-ended writing or reasoning | An LLM |
+
+These can work together: Speech handles the audio and an LLM handles the thinking.
+
+### Chat Completions API or Responses API?
+
+| | Chat Completions | Responses |
+|---|---|---|
+| Conversation history | You send it each time | Can be kept by the service (30 days by default) |
+| Built-in tools and MCP | Function calling, but not the built-in MCP tool | Yes |
+| Long background tasks | No | Yes |
+| Use it when | You have existing code or need a simple exchange | Starting something new, especially agents |
+
+If you must not store data, the Responses API can run with `store=false`.
+
 **Example:** the HR agent will use Foundry IQ, so deploy the model directly in the project.
 
 ## Stage 4: Build an agent
@@ -187,6 +277,32 @@ Are your models and features available in your region, and within budget? Check 
 - Connect business systems through Azure Logic Apps, your own APIs or MCP.
 - **Memory** (preview) lets an agent keep information for later.
 
+**When to use Foundry IQ**
+
+Use it when answers must come from your organization's knowledge, especially when several agents share it. For a few files in one agent, the simpler File search tool may be enough.
+
+**Which tool?**
+
+| Tool type | Use it when |
+|---|---|
+| Built-in (web search, file search, code interpreter) | The platform already does the job |
+| Function calling (custom) | Your own application must run the action |
+| OpenAPI (custom) | You already have a REST API with an OpenAPI description |
+| MCP | You want one tool server that many agents can reuse |
+| Agent-to-agent (A2A) | Another agent should do part of the work |
+
+```mermaid
+flowchart TD
+    A{"Does a built-in tool do it?"} -- Yes --> B["Built-in tool"]
+    A -- No --> C{"Must your app run it?"}
+    C -- Yes --> D["Function calling"]
+    C -- No --> E{"Shared by many agents,<br/>with an MCP server?"}
+    E -- Yes --> F["MCP"]
+    E -- No --> G["OpenAPI"]
+```
+
+A **Toolbox** shares tools and credentials across agents. Function calling can't go in a Toolbox.
+
 **Example:** connect the HR policy library through Foundry IQ, so employees only get answers from documents they may read.
 
 ## Stage 6: Test and evaluate
@@ -196,6 +312,25 @@ Are your models and features available in your region, and within budget? Check 
 - Try prompts in the playground.
 - Run **evaluations** for qualities such as relevance, groundedness, coherence and safety.
 - Read **traces** to see what the agent did at each step.
+
+**Types of evaluation, in order**
+
+| When | Type | Question it answers |
+|---|---|---|
+| Choosing a model | Model benchmarks | Which model suits the task? |
+| Before release | Evaluation on your test data | Is it good and safe enough? |
+| Before release | AI red teaming | Can it be attacked or misused? |
+| Live | Continuous evaluation on sampled traffic | Is quality holding up? |
+| Live | Scheduled evaluation on a test set | Has it drifted? |
+| Live | Scheduled red teaming and alerts | Are there new risks? |
+
+| Evaluator group | Examples |
+|---|---|
+| General quality | Coherence, fluency |
+| Grounded answers | Groundedness, relevance |
+| Safety | Hate, violence, protected material |
+| Agent behavior | Tool call accuracy, task completion |
+| Custom | Your own HR rules |
 
 **Example:** run the 20 HR questions from Stage 1.
 
@@ -219,7 +354,40 @@ Are your models and features available in your region, and within budget? Check 
 - Don't assume every model or API has content filtering on. Check yours.
 - Pricing is consumption-based, and each service is billed its own way.
 
+**Foundry governance in four areas**
+
+| Area | Controls |
+|---|---|
+| Agent identity | Who the agent is, and acting on a user's behalf |
+| Agent access | Which models, agents, tools and network destinations are allowed |
+| Cost | Consumption, quotas and cost controls (preview) |
+| Safety | Guardrails on inputs, outputs and interactions |
+
+The **Manage** area of the portal shows fleet, cost, operations, compliance, quota and gateways. AI Gateway, Agent 365, Microsoft Purview and Microsoft Defender add more when you need them.
+
 **Example:** review failed questions weekly, update instructions or documents, then evaluate again.
+
+## Stage 9: Roll out across your organization
+
+**Goal:** grow from one agent to many safely.
+
+```mermaid
+flowchart LR
+    A["Explore<br/>shared setup is fine"] --> B["Dev and test<br/>shared or isolated"]
+    B --> C["Production<br/>isolated by default"]
+```
+
+| Decide | Simple guidance |
+|---|---|
+| Layout | Shared resource with a project per use case, or a separate resource per production workload |
+| People | Define admin, project manager and user roles, using Entra ID groups |
+| Network | A managed virtual network is simpler. Bring your own for custom routing |
+| Cost | Set budgets and alerts, and plan model quota for peak load |
+| Operations | Central trace logging, clear owners, and a rollback and incident plan |
+
+Owner or Contributor alone may not be enough to use an agent. People can also need a data access role such as Foundry User.
+
+**Example:** HR explores in a shared resource, then gets its own resource for production.
 
 ---
 
@@ -257,6 +425,14 @@ Your own storage account for Speech and Language.
 No. Deploy the model directly in Foundry.
 </details>
 
+<details><summary>6. When would you use a decision model instead of an LLM?</summary>
+When the answer is one of a fixed set of options and you make that choice often.
+</details>
+
+<details><summary>7. When must you use function calling instead of a Toolbox tool?</summary>
+When your own application has to run the action.
+</details>
+
 ## Hands-on path
 
 1. [Make your first model call](https://learn.microsoft.com/en-us/azure/foundry/quickstarts/get-started-code)
@@ -274,9 +450,23 @@ Read from saved copies (date in brackets). Features and preview status change, s
 - [Foundry documentation hub](https://learn.microsoft.com/en-us/azure/foundry/) (October 27, 2026)
 - [Foundry Models overview](https://learn.microsoft.com/en-us/azure/foundry/concepts/foundry-models-overview) (December 16, 2026)
 - [Foundry IQ](https://azure.microsoft.com/en-us/products/ai-foundry/iq/) (October 26, 2026)
+- [Types of projects](https://learn.microsoft.com/en-us/azure/foundry-classic/what-is-foundry#types-of-projects) (November 15, 2026)
+- [Hubs and hub-based projects](https://learn.microsoft.com/en-us/azure/foundry-classic/concepts/ai-resources) (December 24, 2026)
+- [Migrate from hub-based projects](https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/migrate-project?view=foundry-classic) (December 9, 2026)
 - [Connected models](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/connected-models) (November 22, 2026)
 - [Create a project](https://learn.microsoft.com/en-us/azure/foundry/how-to/create-projects) (December 7, 2026)
 - [Own storage for Speech and Language](https://learn.microsoft.com/en-us/azure/foundry/how-to/bring-your-own-azure-storage-speech-language-services) (December 15, 2026)
 - [Hosted agent on own AKS](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-own-aks) and [its limitations](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-own-aks-feature-availability) (December 4, 2026)
+
+- [Foundry governance](https://learn.microsoft.com/en-us/azure/foundry/control-plane/overview) (November 27, 2026)
+- [Rollout across your organization](https://learn.microsoft.com/en-us/azure/foundry/concepts/planning) (November 27, 2026)
+- [Responses API](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses) (December 22, 2026)
+- [Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/tool-catalog) (December 10, 2026)
+- [Observability and evaluation](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability) (December 8, 2026)
+- [Microsoft-Decision-1.1](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-microsoft-decision-1-1-build-faster-more-efficient-ai-applications-w/4573877)
+- [What is Jev?](https://www.rezolve.ai/blog/what-is-jev-typesafe-ai-s-decision-model) (a vendor blog, not Microsoft)
+- [Using Jev with agents in Foundry](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/using-jev-with-agents-in-microsoft-foundry-for-model-evaluation/4559851) (only its summary could be read)
+
+The "why an agent", SLM, Language and Speech guidance, and the Chat Completions comparison, are partly general knowledge rather than from these pages.
 
 The hands-on links come from those pages. I haven't tested the quickstarts.

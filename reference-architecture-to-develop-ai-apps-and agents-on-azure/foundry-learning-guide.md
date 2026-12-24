@@ -160,10 +160,14 @@ Are your models and features available in your region, and within budget? Check 
 
 ```mermaid
 flowchart TD
-    A{"Need managed compute models,<br/>custom ML training or prompt flow?"}
+    A{"Need models on managed compute,<br/>or your own ML training?"}
     A -- No --> B["Foundry project"]
     A -- Yes --> C["Hub-based project<br/>(classic portal)"]
 ```
+
+Custom ML training (building your own model) is Azure Machine Learning work, reached through a hub-based project. A Foundry project covers **fine-tuning** of existing models.
+
+**Prompt flow is deprecated.** It retires on **April 20, 2027** and isn't recommended for new work. Use Microsoft Agent Framework, and move existing flows before that date.
 
 **Is a hub about compliance?** Not specifically. A hub passes its security settings, such as network access, customer-managed keys and policy, down to its projects. But the reason to pick a hub-based project is a missing feature. Projects on a Foundry resource also share network security and can use Azure Policy. Check your own compliance requirements against the live docs.
 
@@ -198,6 +202,27 @@ flowchart TD
 - Choose global, data zone or regional processing to match compliance needs.
 - Models get retired, so plan for upgrades.
 - To reuse a model hosted elsewhere, use a **connection**. Connected models don't support Foundry IQ, agent memory, Guardrails and some other features.
+
+### Fine-tuning, not training from scratch
+
+Fine-tuning adapts an existing model with your examples. Foundry's fine-tuning doesn't build a model from scratch.
+
+| Option | How it works |
+|---|---|
+| Managed Training | You give data and settings, and Foundry runs the job |
+| Programmed Training (preview) | You write the Python training loop, and Foundry runs it. Needs approval |
+
+**Training methods (Managed Training)**
+
+| Method | What you give it | Use it when |
+|---|---|---|
+| Supervised fine-tuning (SFT) | Prompts and the answers you want | You can show good examples |
+| Direct preference optimization (DPO) | Preferred and rejected answers | It's easier to say which of two is better |
+| Reinforcement fine-tuning (RFT) | Prompts and a grader that scores answers | You can score quality, often for reasoning tasks |
+
+Not every model supports every method.
+
+Try better instructions and knowledge (Foundry IQ) first. Fine-tune when those aren't enough.
 
 ### LLM, SLM or decision model?
 
@@ -468,5 +493,8 @@ Read from saved copies (date in brackets). Features and preview status change, s
 - [Using Jev with agents in Foundry](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/using-jev-with-agents-in-microsoft-foundry-for-model-evaluation/4559851) (only its summary could be read)
 
 The "why an agent", SLM, Language and Speech guidance, and the Chat Completions comparison, are partly general knowledge rather than from these pages.
+
+- [Prompt flow retirement](https://learn.microsoft.com/en-us/azure/foundry-classic/concepts/prompt-flow) (November 15, 2026)
+- [Training in Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview) (December 12, 2026)
 
 The hands-on links come from those pages. I haven't tested the quickstarts.

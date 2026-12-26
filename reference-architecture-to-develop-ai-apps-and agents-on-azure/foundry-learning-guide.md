@@ -222,6 +222,38 @@ Fine-tuning adapts an existing model with your examples. Foundry's fine-tuning d
 
 Not every model supports every method.
 
+**Example datasets (HR agent)**
+
+The files are JSONL: one example per line. The HR facts below are made up.
+
+**SFT:** a prompt and the answer you want.
+
+```json
+{"messages": [{"role": "system", "content": "You are an HR helpdesk assistant."}, {"role": "user", "content": "How many days of annual leave do I get?"}, {"role": "assistant", "content": "Full-time employees get 20 days of annual leave a year."}]}
+```
+
+**DPO:** one prompt, a preferred answer and a rejected answer.
+
+```json
+{"input": {"messages": [{"role": "system", "content": "You are an HR helpdesk assistant."}, {"role": "user", "content": "Can I carry over unused leave?"}]}, "preferred_output": [{"role": "assistant", "content": "Yes, up to 5 days. Use them by 31 March."}], "non_preferred_output": [{"role": "assistant", "content": "Probably. Ask around your team."}]}
+```
+
+**RFT:** a prompt that ends with the user's message, plus the fields the grader needs. There is no assistant answer.
+
+```json
+{"messages": [{"role": "user", "content": "An employee has 20 days of leave and has used 12. How many are left? Reply with the number only."}], "reference_answer": "8"}
+```
+
+The grader is set up separately. This one scores 1 for an exact match and 0 otherwise:
+
+```json
+{"name": "leave_answer_grader", "type": "string_check", "input": "{{item.reference_answer}}", "reference": "{{sample.output_text}}", "operation": "eq"}
+```
+
+- Each block shows one example. A real dataset needs many, so check your model's minimum.
+- Keep training and validation examples in separate files.
+- Remove real employee data unless you're allowed to use it.
+
 Try better instructions and knowledge (Foundry IQ) first. Fine-tune when those aren't enough.
 
 ### LLM, SLM or decision model?
@@ -494,6 +526,9 @@ Read from saved copies (date in brackets). Features and preview status change, s
 
 The "why an agent", SLM, Language and Speech guidance, and the Chat Completions comparison, are partly general knowledge rather than from these pages.
 
+- [Supervised fine-tuning data format](https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/fine-tuning?amp=&pivots=programming-language-python&tabs=turbo)
+- [DPO data format](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning-direct-preference-optimization) (December 16, 2026)
+- [RFT data format and graders](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reinforcement-fine-tuning) (November 23, 2026)
 - [Prompt flow retirement](https://learn.microsoft.com/en-us/azure/foundry-classic/concepts/prompt-flow) (November 15, 2026)
 - [Training in Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview) (December 12, 2026)
 

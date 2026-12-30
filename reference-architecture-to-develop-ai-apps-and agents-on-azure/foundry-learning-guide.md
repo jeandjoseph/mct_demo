@@ -398,6 +398,23 @@ Fine-tuning adapts an existing model with your examples. Foundry's fine-tuning d
 
 Not every model supports every method.
 
+**Where does LoRA fit?**
+
+Foundry supports **LoRA (low-rank adaptation)**, but you won't find it in the **Customization method** list. That list is SFT, DPO and reinforcement: *how the model learns*. LoRA is about *which weights change*: a small set of added weights, called an **adapter**, while the base model's original weights stay as they are.
+
+| Where you meet LoRA | What happens |
+|---|---|
+| Programmed Training (preview) | Your training loop updates a LoRA adapter |
+| Managed compute deployment (preview) | You serve a base model with one or more adapters |
+
+- An adapter only works with a compatible base model.
+- Only adapters fine-tuned in Foundry can be deployed this way, and they must be registered in the project.
+- One base deployment supports up to 8 adapter deployments.
+- Adapter serving is in preview, so it isn't recommended for production.
+- Managed compute has no built-in content filtering. Add your own safety checks.
+
+See [LoRA adapter deployment](https://learn.microsoft.com/en-us/azure/foundry/how-to/deploy-lora-managed-compute) and [Programmed Training concepts](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/interactive-post-training/concepts).
+
 **Example datasets (HR agent)**
 
 The files are JSONL: one example per line. The HR facts below are made up.
@@ -429,6 +446,56 @@ The grader is set up separately. This one scores 1 for an exact match and 0 othe
 - Each block shows one example. A real dataset needs many, so check your model's minimum.
 - Keep training and validation examples in separate files.
 - Remove real employee data unless you're allowed to use it.
+
+**Training job settings (Train a model screen)**
+
+The fields shown depend on the method and model, and so do the allowed ranges. **Start with the defaults**, compare validation results, then change one setting at a time.
+
+| Common setting | What it controls | When to change it |
+|---|---|---|
+| Display name | The name of your job or model | Always use a meaningful name, such as `hr-leave-sft-v1` |
+| Seed | Randomness in training | Set it to make runs easier to compare |
+| Batch size | Examples processed per training step | Larger means fewer, steadier updates |
+| Number of epochs | Full passes through the data | More if underfitting, fewer if overfitting |
+| Learning rate multiplier | How big each weight update is | Lower it if the model overfits |
+
+| Method-specific setting | What it controls |
+|---|---|
+| Beta (DPO) | How closely the model stays to its starting behavior. Higher is more conservative |
+| Samples for evaluation (reinforcement) | How many outputs are generated and graded for each validation item |
+| Evaluation interval (reinforcement) | How often, in training steps, validation runs |
+| Reasoning format | The form of the model's reasoning, for example unstructured text |
+| Tools | Tools the model can call during training |
+| Max. episode steps | A limit on the steps in one training attempt, such as repeated tool calls |
+
+**Automatically deploy after training** (shown for some jobs)
+
+| Deployment type | Use it for |
+|---|---|
+| Developer | Cheap testing. Lasts 24 hours, can be interrupted and has no SLA |
+| Global Standard | Ongoing use, if processing data outside your region is acceptable |
+
+Leave it off if you want to check results before anything is deployed. Deployments can cost money, so delete ones you don't use.
+
+**Graders (reinforcement only)**
+
+| Grader in the portal | How it scores | Use it when |
+|---|---|---|
+| String check | Exact, negated or substring match | There is one right answer, like a number or label |
+| Text similarity | BLEU, ROUGE, METEOR or fuzzy match | Wording can differ a little from a reference |
+| Score model | A judge model gives a score in your range | Quality needs judgement, like tone or completeness |
+| Python | Your function, run in a sandbox | You can check the answer with rules or calculation |
+| Custom | Your grader definition in JSON | You need to combine graders or go beyond the forms |
+
+```mermaid
+flowchart TD
+    A{"One exact right answer?"} -- Yes --> B["String check"]
+    A -- No --> C{"Can code check it?"}
+    C -- Yes --> D["Python"]
+    C -- No --> E{"Close to a reference text?"}
+    E -- Yes --> F["Text similarity"]
+    E -- No --> G["Score model"]
+```
 
 Try better instructions and knowledge (Foundry IQ) first. Fine-tune when those aren't enough.
 

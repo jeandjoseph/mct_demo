@@ -1,10 +1,20 @@
 # Microsoft Foundry: an end-to-end learning guide
 
-**You will learn:** what Foundry is, which parts do what, and how to take an agent from idea to production.
+**You will learn:** the Foundry architecture, the design decisions that matter, and the lifecycle of an agent from plan to production.
+
+**How to read it:** each stage starts with its goal and ends with an **exit check**. Don't move on until you can tick it.
 
 **Running example:** an HR helpdesk agent that answers policy questions from company documents. It's made up, to make each stage concrete.
 
-## The big idea
+## Contents
+
+- [Architecture](#architecture)
+- [Agent fundamentals](#agent-fundamentals)
+- [Lifecycle](#lifecycle)
+- Stages: [1 Plan](#stage-1-plan) · [2 Provision](#stage-2-provision-the-resource-and-project) · [3 Model](#stage-3-choose-a-model) · [4 Build](#stage-4-build-an-agent) · [5 Ground and act](#stage-5-add-knowledge-and-tools) · [6 Evaluate](#stage-6-test-and-evaluate) · [7 Deploy](#stage-7-deploy-and-share) · [8 Operate](#stage-8-monitor-and-govern) · [9 Scale](#stage-9-roll-out-across-your-organization)
+- [Reference](#names-that-changed)
+
+## Architecture
 
 Microsoft Foundry is an Azure platform that brings **models, agents and tools** together, with shared access control, networking and policies.
 
@@ -20,7 +30,28 @@ An **agent** is a model, plus instructions, plus tools, that can reason over a r
 | Foundry Control Plane | The rulebook | Governs agents, tools and knowledge |
 | Foundry Local | The offline option | Runs models on a device |
 
-## Why an AI agent?
+### Resource hierarchy
+
+```mermaid
+flowchart TD
+    S["Azure subscription"] --> RG["Resource group"]
+    RG --> R["Foundry resource<br/>Microsoft.CognitiveServices/accounts"]
+    R --> D["Model deployments"]
+    R --> P1["Default project<br/>accounts/projects"]
+    R --> P2["Additional projects"]
+    P1 --> A["Agents, files, evaluations"]
+```
+
+- **Resource level:** networking, encryption, deployments and shared connections.
+- **Project level:** the development boundary, with its own access control, agents and connections.
+
+## Agent fundamentals
+
+### Why an AI agent?
+
+Because traditional AI helps you find answers, while an AI agent can help you achieve goals.
+
+The real value of an AI agent is its ability to move beyond generating responses toward reasoning, planning, using tools, taking actions, and evaluating results.
 
 | You need | Use | Example |
 |---|---|---|
@@ -30,7 +61,7 @@ An **agent** is a model, plus instructions, plus tools, that can reason over a r
 
 Start with the simplest one that does the job.
 
-## Anatomy of an AI agent
+### Anatomy of an AI agent
 
 ```mermaid
 flowchart LR
@@ -43,7 +74,29 @@ flowchart LR
     G["Guardrails and identity<br/>(the limits)"] -.- M
 ```
 
-## The journey
+### The agent loop
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Agent runtime
+    participant M as Model
+    participant T as Tools and knowledge
+    U->>A: Request
+    A->>M: Instructions, history, tool definitions
+    loop Until the model can answer
+        M-->>A: Tool call
+        A->>T: Run tool or retrieve
+        T-->>A: Result
+        A->>M: Add result to context
+    end
+    M-->>A: Final answer
+    A-->>U: Response
+```
+
+With **function calling**, your application runs the tool and returns the result.
+
+## Lifecycle
 
 ```mermaid
 flowchart LR
@@ -129,10 +182,14 @@ flowchart TD
 
 ### Step 6: Choices made at creation
 
-Settle these before creating the resource:
+Record these before provisioning. Details are in [Creation options](#creation-options-plan-before-you-select-create).
 
-- Hosted agents on fully managed hosting, or on your own AKS cluster (preview)?
-- If you use Speech or Language, must their data be in your own storage? This needs Bicep, ARM or Terraform and can't be changed later.
+| Decision | Options |
+|---|---|
+| Hosted agent compute | Foundry managed, or your AKS cluster (preview) |
+| Agent network | No outbound networking, or custom VNet |
+| Agent state | Microsoft-managed, or your Cosmos DB, Foundry IQ and Storage |
+| Speech and Language storage | On the Foundry resource, or your storage account |
 
 ### Step 7: Cost and region
 
@@ -140,7 +197,13 @@ Are your models and features available in your region, and within budget? Check 
 
 ---
 
-## Stage 2: Create the resource and project
+**Exit check**
+
+- [ ] You have recorded every creation-time decision
+- [ ] Your use case, agent type and model choice are written down
+- [ ] Test questions exist, including ones to refuse
+
+## Stage 2: Provision the resource and project
 
 **Goal:** a project you can work in.
 
@@ -148,6 +211,114 @@ Are your models and features available in your region, and within budget? Check 
 - You need an Azure subscription to build agents. Creating a resource needs a role such as Foundry Account Owner or Foundry Owner.
 - Team members get the **Foundry User** role.
 - Portal: [ai.azure.com](https://ai.azure.com).
+
+### Creation options: plan before you select Create
+
+These are the settings in the Azure portal's **Create a Foundry resource** screens. The portal changes, so check what you see.
+
+**Note:** the portal screens offer a Speech and Language storage account, but the Microsoft Learn page says the portal can't set it and to use Bicep, ARM or Terraform. Confirm it was applied, because you can't add it later.
+
+```mermaid
+flowchart TD
+    A{"Real or sensitive data,<br/>or production?"} -- No --> B["Default settings"]
+    A -- Yes --> C{"Must you control where data<br/>is stored or how it travels?"}
+    C -- No --> D["Defaults, plus tighter<br/>access and monitoring"]
+    C -- Yes --> E["Custom settings,<br/>usually by template"]
+```
+
+| Choose | When it makes sense |
+|---|---|
+| **Default** | Learning, demos and proofs of concept. Quick, with less to run and pay for |
+| **Custom** | Policy or regulation requires your own storage, keys or network |
+
+**Plan these first**
+
+| Setting | Can you change it later? |
+|---|---|
+| Agent network (custom VNet) | Not for hosted agents: set it at creation |
+| Speech and Language storage | No |
+| Agent data stores (Cosmos DB, Foundry IQ, Storage) | Not updated in place. You delete and recreate the setup, and data isn't moved |
+| Customer-managed key | You can turn it on later, but not back off |
+| Key Vault | Yes, but with manual rework |
+| Region and resource name | Treat as fixed |
+
+**Basics**
+
+| Option | Default | What to decide |
+|---|---|---|
+| Subscription and resource group | None for the group | Who pays, and who manages it |
+| Name | Blank | Follow your naming rules |
+| Region | East US in this example | Model and feature availability, data residency |
+| Application Insights | None | Connect it for traces, evaluations and cost tracking. Recommended beyond a quick try |
+| Default project name | `proj` | Use a meaningful name. This project has more capabilities than later ones |
+
+Read the **Content Review Policy** notice on this tab: flagged content may be reviewed by Microsoft. Check that this suits your data.
+
+**Connections**
+
+| Option | Default | Use your own when |
+|---|---|---|
+| Key Vault | Microsoft-managed vault | You must manage and audit your own secrets. One per resource, and deleting the vault breaks the resource |
+| Agent service: Cosmos DB, Foundry IQ, Storage | Microsoft-managed | Conversations, files and search data must stay in your subscription |
+| Agent service: model deployments | Deploy in this resource | You want to use deployments and quota in an existing Foundry or Azure OpenAI resource |
+| Speech and Language storage | Stored on the Foundry resource | Their files and outputs must be in your storage |
+| Agent hosting (preview), for hosted agents only | Foundry managed | Choose your AKS cluster if agents must run under your Kubernetes rules |
+
+For your own agent data stores:
+
+- Choose all three of Cosmos DB, Foundry IQ and Storage. Mixing isn't supported.
+- Register the `Microsoft.App` resource provider on the subscription first.
+- Cosmos DB must be NoSQL, with a throughput limit of at least 3000 RU/s.
+- You need permission on each resource, and permission to assign roles.
+- These become the default for the resource's projects. Templates can override them per project.
+
+**Networking**
+
+| Inbound access (who can reach Foundry) | Use it when |
+|---|---|
+| All networks (default) | Learning, or public access is acceptable |
+| Selected networks | Only known networks or IP addresses should connect |
+| Disabled | Access must be through private endpoints only |
+
+| Outbound (where agents can reach) | Use it when |
+|---|---|
+| No outbound networking (default) | Agents don't need your private network |
+| Custom VNet | Agents must reach private resources, or you must control data leaving |
+
+The portal screen offers no managed virtual network option, although Stage 9 mentions that approach. It needs a different setup path, so check the docs.
+
+A custom VNet needs a subnet delegated to `Microsoft.App/environments`, `/27` or larger, in the same region and subscription, and not shared with another Foundry resource.
+
+**Identity and authentication**
+
+| Option | Default | Guidance |
+|---|---|---|
+| Allow API key authentication | On | Fine for quick tests. Turn off in production to require Microsoft Entra ID |
+| Managed identity: system assigned | Selected | Simplest. It's tied to this resource |
+| Managed identity: user assigned | Off | You want to grant permissions before creation, or reuse one identity |
+
+Give developers **Foundry User**. The portal suggests **Azure AI Project Manager** for people who also manage project settings.
+
+**Encryption, tags and review**
+
+| Option | Default | Use it when |
+|---|---|---|
+| Customer-managed key | Off (Microsoft-managed keys) | You must control the key. Needs a key vault in the same region with soft delete and purge protection |
+| Tags | None | You track cost, owner or environment |
+| Review + create | | Check every tab before you create |
+
+**Three starting points**
+
+| Setting | Learning | Team development | Regulated production |
+|---|---|---|---|
+| Application Insights | Optional | Connect | Connect |
+| Data stores and Key Vault | Default | Default unless required | Your own, as required |
+| Inbound | All networks | Selected networks | Disabled, with private endpoints |
+| Outbound | None | As needed | Custom VNet |
+| API keys | On | Off | Off |
+| Encryption key | Microsoft | Microsoft | Yours, if required |
+
+These profiles are suggestions, not Microsoft requirements. **Example:** the HR agent handles employee information, so agree its settings with your security team before creating anything.
 
 **Two types of project**
 
@@ -182,6 +353,11 @@ Custom ML training (building your own model) is Azure Machine Learning work, rea
 | Azure Developer CLI (`azd`) | Hosted agent projects from the command line |
 | Visual Studio Code | Building and debugging in the editor |
 | Coding agents and MCP | Driving Foundry from tools such as GitHub Copilot or Claude Code |
+
+**Exit check**
+
+- [ ] The resource and project exist, and settings match your decisions
+- [ ] Developers have the Foundry User role
 
 ## Stage 3: Choose a model
 
@@ -306,22 +482,35 @@ If you must not store data, the Responses API can run with `store=false`.
 
 **Example:** the HR agent will use Foundry IQ, so deploy the model directly in the project.
 
+**Exit check**
+
+- [ ] The model supports the features you need
+- [ ] You know the deployment type and where data is processed
+
 ## Stage 4: Build an agent
 
 **Goal:** a working agent.
 
-- **Prompt agent:** you give instructions, a model and tools. Foundry runs it.
-- **Hosted agent:** you bring code, for example Microsoft Agent Framework, LangChain, LangGraph or Semantic Kernel.
+| | Prompt agent | Hosted agent |
+|---|---|---|
+| You supply | Instructions, model and tools (configuration) | Your code, for example Microsoft Agent Framework, LangChain, LangGraph or Semantic Kernel |
+| Foundry runs | The agent loop | Your code, on managed compute or your AKS cluster |
+| Best for | Fast delivery, standard patterns | Custom logic and orchestration |
+
 - You can start with a prompt agent and move to code later.
 - If you only need to send a prompt and get a reply, a model call is enough.
 
 **Example:** start with a prompt agent: "Answer HR policy questions. Say so when you don't know."
 
+**Exit check**
+
+- [ ] The agent follows its instructions on basic prompts
+
 ## Stage 5: Add knowledge and tools
 
 **Goal:** answers grounded in your data, and the ability to act.
 
-**Foundry IQ (knowledge)**
+**Foundry IQ (knowledge, the retrieval layer)**
 
 - Builds reusable knowledge bases from sources such as SharePoint, Blob Storage, OneLake, the web and MCP servers.
 - **Agentic retrieval** plans the queries, searches and iterates.
@@ -362,6 +551,11 @@ A **Toolbox** shares tools and credentials across agents. Function calling can't
 
 **Example:** connect the HR policy library through Foundry IQ, so employees only get answers from documents they may read.
 
+**Exit check**
+
+- [ ] Retrieval respects user permissions
+- [ ] Each tool has been called successfully
+
 ## Stage 6: Test and evaluate
 
 **Goal:** evidence that the agent is good enough.
@@ -391,6 +585,11 @@ A **Toolbox** shares tools and credentials across agents. Function calling can't
 
 **Example:** run the 20 HR questions from Stage 1.
 
+**Exit check**
+
+- [ ] Quality and safety results meet the bar you set
+- [ ] Traces show the expected tool calls
+
 ## Stage 7: Deploy and share
 
 **Goal:** people can use it.
@@ -400,6 +599,10 @@ A **Toolbox** shares tools and credentials across agents. Function calling can't
 - Agents can be published to Microsoft Teams and Microsoft 365 Copilot.
 
 **Example:** publish the HR agent to Teams.
+
+**Exit check**
+
+- [ ] Intended users can reach the agent, and others can't
 
 ## Stage 8: Monitor and govern
 
@@ -424,6 +627,10 @@ The **Manage** area of the portal shows fleet, cost, operations, compliance, quo
 
 **Example:** review failed questions weekly, update instructions or documents, then evaluate again.
 
+**Exit check**
+
+- [ ] Monitoring, alerts and an owner are in place
+
 ## Stage 9: Roll out across your organization
 
 **Goal:** grow from one agent to many safely.
@@ -447,6 +654,10 @@ Owner or Contributor alone may not be enough to use an agent. People can also ne
 **Example:** HR explores in a shared resource, then gets its own resource for production.
 
 ---
+
+**Exit check**
+
+- [ ] Layout, roles, network, budget and incident plan are agreed
 
 ## Names that changed
 
@@ -529,6 +740,12 @@ The "why an agent", SLM, Language and Speech guidance, and the Chat Completions 
 - [Supervised fine-tuning data format](https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/fine-tuning?amp=&pivots=programming-language-python&tabs=turbo)
 - [DPO data format](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning-direct-preference-optimization) (December 16, 2026)
 - [RFT data format and graders](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reinforcement-fine-tuning) (November 23, 2026)
+- Azure portal **Create a Foundry resource** screens (captured December 2026)
+- [Capability hosts](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/capability-hosts?view=foundry-classic) (December 8, 2026)
+- [Agent environment setup](https://learn.microsoft.com/en-us/azure/foundry/agents/environment-setup) (November 20, 2026)
+- [Agent private networking](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/virtual-networks) (December 22, 2026)
+- [Key Vault connection](https://learn.microsoft.com/en-us/azure/foundry/how-to/set-up-key-vault-connection) (December 17, 2026)
+- [Customer-managed keys](https://learn.microsoft.com/en-us/azure/foundry/concepts/encryption-keys-portal) (December 8, 2026)
 - [Prompt flow retirement](https://learn.microsoft.com/en-us/azure/foundry-classic/concepts/prompt-flow) (November 15, 2026)
 - [Training in Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview) (December 12, 2026)
 
